@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="健康日程">
+<title>健康生活日程</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --coral:#D97059;--coral-l:#FBF0ED;--coral-m:#EFB8A8;
+  --green:#4E9E78;--green-l:#EBF5F0;
+  --blue:#4A86B4;--blue-l:#EAF2F8;
+  --purple:#7B6FBB;--purple-l:#F0EEF9;
+  --amber:#C4832A;--amber-l:#FDF2E4;
+  --rose:#B85B7A;--rose-l:#F9EDF3;
+  --gray:#7A7672;--gray-l:#F2F1EE;
+  --text:#1A1614;--text2:#635D5A;--text3:#9E9894;
+  --bg:#F6F5F2;--card:#FFFFFF;--bdr:rgba(0,0,0,0.075);
+  --r:14px;--rs:8px;
+}
+body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;background:var(--bg);color:var(--text);max-width:430px;margin:0 auto;min-height:100vh;padding-bottom:76px;overflow-x:hidden}
+
+.hdr{background:var(--card);padding:52px 18px 14px;border-bottom:0.5px solid var(--bdr);position:sticky;top:0;z-index:50}
+.hdr-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:11px}
+.hdr-title{font-size:20px;font-weight:600}
+.hdr-sub{font-size:12px;color:var(--text3);margin-top:3px}
+.date-pill{background:var(--coral-l);color:var(--coral);font-size:12px;font-weight:500;padding:5px 12px;border-radius:20px;white-space:nowrap}
+.prog-row{display:flex;align-items:center;gap:9px}
+.prog-bar{flex:1;height:4px;background:var(--bdr);border-radius:4px;overflow:hidden}
+.prog-fill{height:100%;background:var(--coral);border-radius:4px;transition:width .4s ease}
+.prog-txt{font-size:12px;color:var(--text3);white-space:nowrap;min-width:36px;text-align:right}
+
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:var(--card);border-top:0.5px solid var(--bdr);display:flex;padding:6px 0 22px;z-index:50}
+.nb{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:var(--text3);background:none;border:none;cursor:pointer;padding:5px 0;transition:color .15s}
+.nb.on{color:var(--coral)}
+.nb svg{width:22px;height:22px;stroke-width:1.7;fill:none;stroke:currentColor}
+
+.view{display:none;padding:12px 13px 0}
+.view.on{display:block}
+.sec-lbl{font-size:10px;font-weight:600;color:var(--text3);letter-spacing:.07em;text-transform:uppercase;margin:16px 3px 7px;display:flex;align-items:center;gap:6px}
+.sec-lbl::after{content:'';flex:1;height:0.5px;background:var(--bdr)}
+.sec-lbl:first-child{margin-top:2px}
+
+.sc{background:var(--card);border-radius:var(--r);border:0.5px solid var(--bdr);margin-bottom:7px;overflow:hidden}
+.sc.done-card{opacity:.5}
+.sc.now{border-color:var(--coral);box-shadow:0 0 0 1.5px var(--coral)}
+.sc-main{display:flex;align-items:flex-start;padding:12px 13px;gap:10px}
+.time-col{display:flex;flex-direction:column;align-items:center;gap:4px;flex-shrink:0;padding-top:1px}
+.time-tag{font-size:12px;font-weight:600;padding:3px 8px;border-radius:var(--rs);white-space:nowrap}
+.dur-tag{font-size:10px;color:var(--text3);white-space:nowrap}
+.sc-body{flex:1;min-width:0}
+.sc-title{font-size:14px;font-weight:500;color:var(--text);display:flex;align-items:center;gap:6px;flex-wrap:wrap;line-height:1.3}
+.now-badge{background:var(--coral);color:#fff;font-size:10px;font-weight:500;padding:2px 7px;border-radius:5px;flex-shrink:0}
+.sc-intent{font-size:12px;color:var(--coral);font-weight:500;margin-top:3px}
+.sc-detail{font-size:12px;color:var(--text2);margin-top:4px;line-height:1.55}
+.sc-tips{margin-top:6px;padding:7px 9px;background:var(--bg);border-radius:var(--rs);border-left:2.5px solid var(--coral-m)}
+.sc-tips p{font-size:11px;color:var(--text2);line-height:1.55}
+.sc-tips p+p{margin-top:3px}
+.sc-right{display:flex;flex-direction:column;align-items:center;gap:6px;flex-shrink:0;padding-top:1px}
+.alarm-btn{width:28px;height:28px;border-radius:50%;border:none;background:none;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.alarm-btn svg{width:15px;height:15px;stroke:var(--text3);stroke-width:1.7;fill:none}
+.alarm-btn.on svg{stroke:var(--amber)}
+.chk{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--bdr);background:none;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.chk.on{background:var(--green);border-color:var(--green)}
+.chk svg{width:14px;height:14px;stroke:var(--text3);stroke-width:2.2;fill:none}
+.chk.on svg{stroke:#fff}
+.expand-btn{width:100%;display:flex;align-items:center;gap:4px;padding:3px 13px 10px;font-size:11px;color:var(--text3);border:none;background:none;cursor:pointer;text-align:left}
+.expand-btn svg{width:12px;height:12px;stroke:var(--text3);fill:none;stroke-width:2;transition:transform .2s;flex-shrink:0}
+.expand-btn.open svg{transform:rotate(180deg)}
+.sc-expand{max-height:0;overflow:hidden;transition:max-height .3s ease}
+.sc-expand.open{max-height:220px}
+.sc-expand-inner{padding:0 13px 12px}
+.note-ta{width:100%;border:0.5px solid var(--bdr);border-radius:var(--rs);padding:8px 10px;font-size:13px;color:var(--text);background:var(--bg);resize:none;font-family:inherit;min-height:62px;outline:none;line-height:1.5}
+.note-ta:focus{border-color:var(--coral)}
+
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:13px}
+.stat{background:var(--bg);border-radius:var(--r);padding:13px}
+.stat-n{font-size:26px;font-weight:600;color:var(--coral)}
+.stat-l{font-size:12px;color:var(--text2);margin-top:2px}
+.hist-card{background:var(--card);border-radius:var(--r);border:0.5px solid var(--bdr);margin-bottom:8px;overflow:hidden}
+.hist-hdr{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;cursor:pointer}
+.hd{font-size:14px;font-weight:500}
+.hs{font-size:12px;color:var(--text2);margin-top:2px}
+.hist-bars{display:flex;gap:2px;align-items:flex-end;height:20px}
+.hb{width:5px;border-radius:3px}
+.hist-pct{font-size:13px;font-weight:600;color:var(--coral);margin-left:9px}
+.hist-body{display:none;border-top:0.5px solid var(--bdr)}
+.hist-body.open{display:block}
+.hist-row{display:flex;align-items:flex-start;gap:8px;padding:8px 14px;border-bottom:0.5px solid var(--bdr);font-size:13px}
+.hist-row:last-child{border-bottom:none}
+.hdot{width:15px;height:15px;border-radius:50%;flex-shrink:0;margin-top:1px;display:flex;align-items:center;justify-content:center}
+.hdot.y{background:var(--green-l)}
+.hdot.n{background:var(--gray-l)}
+.hdot svg{width:9px;height:9px;fill:none;stroke-width:2.5}
+.hnote{font-size:11px;color:var(--text3);margin-top:2px;line-height:1.4}
+.empty{text-align:center;padding:44px 20px;color:var(--text3)}
+.empty p{font-size:14px;margin-top:6px}
+
+.rule-card{background:var(--card);border-radius:var(--r);border:0.5px solid var(--bdr);padding:13px 15px;margin-bottom:8px}
+.rule-hdr{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+.rule-icon{width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.rule-name{font-size:14px;font-weight:500}
+.rule-ul{list-style:none}
+.rule-ul li{font-size:12px;color:var(--text2);padding:5px 0;border-bottom:0.5px solid var(--bdr);display:flex;gap:7px;line-height:1.55}
+.rule-ul li:last-child{border-bottom:none}
+.rule-ul li::before{content:'·';color:var(--coral);font-size:17px;line-height:1.2;flex-shrink:0}
+
+.install{background:var(--card);border-radius:var(--r);border:0.5px solid var(--bdr);padding:12px 14px;margin-bottom:10px;display:flex;gap:9px}
+.install svg{flex-shrink:0;stroke:var(--blue);fill:none;stroke-width:1.7;width:17px;height:17px;margin-top:2px}
+.install p{font-size:12px;color:var(--text2);line-height:1.6}
+.install strong{display:block;font-size:13px;color:var(--text);margin-bottom:2px}
+
+.modal-wrap{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;align-items:flex-end;justify-content:center}
+.modal-wrap.open{display:flex}
+.modal{background:var(--card);border-radius:20px 20px 0 0;padding:20px 17px 36px;width:100%;max-width:430px}
+.modal h3{font-size:16px;font-weight:600;margin-bottom:3px}
+.modal .mt{font-size:12px;color:var(--text2);margin-bottom:16px}
+.modal-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:0.5px solid var(--bdr)}
+.modal-row:last-of-type{border-bottom:none}
+.modal-lbl{font-size:14px}
+.modal-sub{font-size:11px;color:var(--text3)}
+.tog{width:42px;height:25px;background:#D1D1D6;border-radius:13px;position:relative;cursor:pointer;border:none;transition:background .2s;flex-shrink:0}
+.tog.on{background:var(--coral)}
+.tog::after{content:'';position:absolute;width:21px;height:21px;border-radius:50%;background:#fff;top:2px;left:2px;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.tog.on::after{left:19px}
+.modal-done{width:100%;padding:13px;background:var(--coral-l);color:var(--coral);border:none;border-radius:var(--r);font-size:14px;font-weight:500;cursor:pointer;margin-top:13px}
+.toast-el{position:fixed;bottom:88px;left:50%;transform:translateX(-50%);background:rgba(26,22,20,.88);color:#fff;font-size:13px;padding:9px 20px;border-radius:22px;white-space:nowrap;opacity:0;transition:opacity .25s;pointer-events:none;z-index:300}
+.toast-el.show{opacity:1}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-top">
+    <div>
+      <div class="hdr-title">健康生活日程</div>
+      <div class="hdr-sub" id="hdrDate"></div>
+    </div>
+    <div class="date-pill" id="hdrChip"></div>
+  </div>
+  <div class="prog-row">
+    <div class="prog-bar"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+    <div class="prog-txt" id="progTxt">0/16</div>
+  </div>
+</div>
+
+<nav class="nav">
+  <button class="nb on" id="nb0" onclick="go(0,this)">
+    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18" stroke-linecap="round"/></svg>今日
+  </button>
+  <button class="nb" id="nb1" onclick="go(1,this)">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3" stroke-linecap="round"/></svg>历史
+  </button>
+  <button class="nb" id="nb2" onclick="go(2,this)">
+    <svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" stroke-linecap="round"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4" stroke-linecap="round"/></svg>规则
+  </button>
+</nav>
+
+<div class="view on" id="v0"></div>
+<div class="view" id="v1"></div>
+<div class="view" id="v2"></div>
+
+<div class="modal-wrap" id="modal">
+  <div class="modal">
+    <h3 id="mTitle"></h3>
+    <p class="mt" id="mTime"></p>
+    <div class="modal-row">
+      <div><div class="modal-lbl">开启闹钟提醒</div><div class="modal-sub">准时推送通知</div></div>
+      <button class="tog" id="mTog" onclick="toggleAlarm()"></button>
+    </div>
+    <div class="modal-row">
+      <div><div class="modal-lbl">提前 5 分钟提醒</div><div class="modal-sub">提前准备更从容</div></div>
+      <button class="tog on" id="mEarly" onclick="this.classList.toggle('on')"></button>
+    </div>
+    <button class="modal-done" onclick="closeModal()">完成</button>
+  </div>
+</div>
+<div class="toast-el" id="toast"></div>
+
+<script>
+const S=[
+  {
+    id:'s1',t:'07:30',dur:'30分钟',title:'起床 · 晨间唤醒',cat:'morning',color:'coral',
+    intent:'温柔启动，不急不赶',
+    detail:'起床后先不要立刻下床，在床边坐1分钟让血压平稳。喝200ml温水，洗漱，做5分钟简单拉伸（颈部、手腕、脚踝转圈）。',
+    tips:['拉伸可在床边站立完成，不需要换衣服','如果前夜睡眠差，这段时间可以多给自己5分钟缓冲']
+  },
+  {
+    id:'s2',t:'08:00',dur:'40分钟',title:'早餐 · 全家用餐',cat:'morning',color:'coral',
+    intent:'一天能量的基础，不可省略',
+    detail:'早餐建议包含：主食（粥/面/馒头）+ 蛋白质（鸡蛋/豆腐/牛奶）+ 蔬菜或水果。同时为妈妈和其他长辈准备适合的食物（软烂、易消化）。',
+    tips:['可前一晚提前备好食材，早上只需加热，节省体力','长辈的早餐优先软烂好消化：粥、蒸蛋、豆腐脑都很合适']
+  },
+  {
+    id:'s3',t:'08:40',dur:'30分钟',title:'长辈晨间照料',cat:'care',color:'blue',
+    intent:'完成晨间护理，建立安全感',
+    detail:'协助妈妈和其他长辈完成起床、洗漱、服药（如有）。检查昨晚睡眠情况，简单询问身体感受。帮助整理床铺和基本梳洗。',
+    tips:['固定晨间流程让长辈有安全感，减少抵触','服药时间表贴在显眼处，避免遗漏']
+  },
+  {
+    id:'s4',t:'09:10',dur:'50分钟',title:'家务整理',cat:'home',color:'gray',
+    intent:'高效完成，留体力给下午',
+    detail:'按优先级完成家务：① 厨房收拾 ② 简单清扫 ③ 衣物整理。不追求完美，重要事情先做，次要的可以推后。',
+    tips:['家务分级：每天必做（碗、垃圾）、每周做（拖地、换床单）、有空做（整理柜子）','感到疲累立刻暂停，家务可以明天再做，体力不行了才是大问题']
+  },
+  {
+    id:'s5',t:'10:00',dur:'40分钟',title:'自己的运动时间',cat:'health',color:'green',
+    intent:'这是属于你的时间，保护它',
+    detail:'根据当天体力选择强度：体力好 → 快走25分钟+拉伸15分钟；体力一般 → 散步30分钟+深呼吸10分钟；疲惫 → 15分钟轻柔瑜伽/拉伸，保持习惯即可。',
+    tips:['运动不是为了消耗体力，是为了恢复精力——强度宁可低，不可跳过','前3个月：每次坚持到位比强度更重要，建立习惯优先']
+  },
+  {
+    id:'s6',t:'10:40',dur:'20分钟',title:'补水 · 短暂休息',cat:'rest',color:'purple',
+    intent:'运动后给身体缓冲时间',
+    detail:'运动后补充300ml水，简单擦身换衣。可以坐下来听5分钟音乐或发呆，让心率恢复正常再开始下一项。',
+    tips:['不要运动完立刻投入照料工作，给心率10分钟恢复时间']
+  },
+  {
+    id:'s7',t:'11:00',dur:'60分钟',title:'准备午餐',cat:'home',color:'amber',
+    intent:'营养均衡，兼顾老人需求',
+    detail:'长辈的菜肴：软炒蛋、蒸鱼、炖豆腐、烂糊面条等易消化为主，少油少盐。自己的餐食：在长辈菜基础上可增加一道炒菜或凉拌蔬菜。午餐是体力补充的关键，不要随便对付。',
+    tips:['可用电饭锅同时蒸多样菜，减少站立时间','如果当天体力差，可以简化：粥+两道简单菜足矣']
+  },
+  {
+    id:'s8',t:'12:00',dur:'30分钟',title:'午餐 · 全家用餐',cat:'home',color:'amber',
+    intent:'安静吃饭，不边吃边操劳',
+    detail:'先协助长辈就座、摆好碗筷，确认食物温度合适，然后自己也坐下来好好吃饭。吃饭时放下手机，专注用餐。饭后不要立刻站起来，坐10分钟再活动。',
+    tips:['吃饭时不要只顾着夹菜喂饭，自己的那份一定要吃完']
+  },
+  {
+    id:'s9',t:'12:30',dur:'20分钟',title:'饭后照料 · 收拾',cat:'care',color:'blue',
+    intent:'收尾工作，然后你可以休息了',
+    detail:'协助长辈饭后服药（如有）、漱口。简单收拾餐桌碗筷（可不立刻洗，泡着即可）。确认长辈午休安置好，拉上窗帘。',
+    tips:['长辈安顿好之后是你的恢复时间，不要再做其他事']
+  },
+  {
+    id:'s10',t:'12:50',dur:'70分钟',title:'午睡 · 深度恢复',cat:'rest',color:'purple',
+    intent:'照顾者最重要的体力来源',
+    detail:'这段午睡时间非常关键，请认真对待。拉好窗帘，设好闹钟（13:50–14:00），侧卧或平躺。即使睡不着，闭眼平躺也能恢复体力。',
+    tips:['照顾多位行动不便长辈体力消耗极大，午睡不是懒惰，是必须的恢复','手机静音，不看消息，这70分钟完全属于你']
+  },
+  {
+    id:'s11',t:'14:00',dur:'60分钟',title:'个人自由时间',cat:'me',color:'rose',
+    intent:'做自己想做的事，哪怕什么都不做',
+    detail:'这段时间完全属于你。可以：和朋友聊天、看剧、刷手机、读书、做手工、护肤……没有任何安排要求。这是你保持自我、不被照料者角色吞没的时间。',
+    tips:['不要在这段时间做家务或提前准备晚餐，那样会积累怨气','每周至少有2次用这个时间做一件让自己开心的事，记录下来']
+  },
+  {
+    id:'s12',t:'15:00',dur:'45分钟',title:'陪妈妈运动 · 午后活动',cat:'care',color:'blue',
+    intent:'妈妈的健康活动，也是你们的相处时间',
+    detail:'妈妈行动不便，以安全为第一原则。室内：扶着桌边做站立练习（每次10秒）、手臂画圆、坐姿抬腿。如可出门：短距离散步10–15分钟，旁边搀扶，不赶路。其他长辈：根据各自情况，可同时进行简单的手部或坐姿运动。',
+    tips:['运动量以长辈不疲累为标准，宁可少做，循序渐进','准备好防滑鞋、辅助工具，安全第一','如果长辈当天精神不好，改成聊聊天也是陪伴']
+  },
+  {
+    id:'s13',t:'15:45',dur:'75分钟',title:'缓冲时间 · 弹性安排',cat:'home',color:'gray',
+    intent:'留给意外、采购和临时需求',
+    detail:'这段时间是整天的"缓冲垫"。可用于：外出采购食材、长辈临时需求、简单家务、处理快递电话……也可以什么都不做，继续休息。',
+    tips:['不要把这段时间填满，留30分钟空白是有意为之的','如果前面某段时间被打乱，这里可以用来补回来']
+  },
+  {
+    id:'s14',t:'17:00',dur:'60分钟',title:'准备晚餐',cat:'home',color:'amber',
+    intent:'晚餐可以邀请家人一起参与',
+    detail:'尽量简化：1–2个菜+汤或粥即可，不必每晚都费心做复杂菜肴。如有家人在家，可邀请一起帮忙（择菜、摆碗筷）。长辈菜依然以软烂、低盐为主。',
+    tips:['周末可以多备一些存放，工作日直接加热，节省体力','允许偶尔点外卖，照顾者也有权利休息']
+  },
+  {
+    id:'s15',t:'18:00',dur:'90分钟',title:'晚餐 · 家庭陪伴',cat:'home',color:'amber',
+    intent:'放下手机，认真在一起',
+    detail:'协助长辈用餐，饭后安排在客厅或房间休息。这段时间可以：一起看电视、聊聊今天发生的事、帮长辈按摩手脚、整理明天的药物。19:30前结束主要家务，让晚上节奏慢下来。',
+    tips:['晚饭后不要立刻洗碗，陪长辈坐20分钟再收拾','如果长辈有睡前服药，设好提醒，不要靠记忆']
+  },
+  {
+    id:'s16',t:'19:30',dur:'30分钟',title:'长辈晚间安置',cat:'care',color:'blue',
+    intent:'让长辈舒适入眠，你也可以下班了',
+    detail:'协助长辈洗漱、换睡衣、上厕所（如需协助）。服用睡前药物（如有）。检查房间温度、夜灯是否开启、床边水杯是否备好。说晚安，关好门。',
+    tips:['固定的睡前流程让长辈更容易入睡','安置好后，告诉自己：今天的照料工作结束了，接下来是我的时间']
+  },
+  {
+    id:'s17',t:'20:00',dur:'40分钟',title:'晚间运动 · 轻度放松',cat:'health',color:'green',
+    intent:'消化、放松、为入睡做准备',
+    detail:'强度一定要轻：饭后散步20–30分钟（小区/楼道均可），或在家做10分钟轻柔拉伸+10分钟瑜伽呼吸。不要在这个时间做高强度运动，否则影响入睡。',
+    tips:['晚间运动最大的作用是帮助消化和释放白天积累的压力','天气不好时，在室内慢慢踱步10分钟也算完成']
+  },
+  {
+    id:'s18',t:'20:40',dur:'80分钟',title:'放松时间 · 完全属于你',cat:'me',color:'rose',
+    intent:'照顾别人之前，先照顾自己',
+    detail:'做任何让你感到放松和愉快的事：泡脚（20分钟，加姜片或艾叶）、护肤、看剧、和朋友聊天、听音乐、冥想……22:00后逐渐减少屏幕使用，让大脑准备入睡。',
+    tips:['泡脚推荐：38–40°水温，加粗盐或生姜，缓解久站疲劳','这段时间不要想"明天还要做什么"，有担心的事情写在纸上，然后放下']
+  },
+  {
+    id:'s19',t:'22:00',dur:'30分钟',title:'准备入睡',cat:'rest',color:'purple',
+    intent:'给大脑一个减速的信号',
+    detail:'手机调成静音或勿扰模式。可以：喝一小杯温牛奶、做3分钟腹式呼吸（吸气4秒、呼气6秒）、简单回顾今天做到的事（哪怕只有一件）。22:30目标入睡。',
+    tips:['腹式呼吸：躺下后一只手放胸口、一只手放腹部，感受腹部起伏，能有效降低皮质醇，帮助入睡','如果睡前脑子停不下来，可以写3件今天还好的事，转移焦点']
+  },
+];
+
+const CATS={morning:'晨间启动',health:'运动健康',care:'长辈照料',home:'家务饮食',rest:'休息恢复',me:'个人时间'};
+const CAT_COLOR={morning:'coral',health:'green',care:'blue',home:'amber',rest:'purple',me:'rose'};
+
+function todayKey(){const d=new Date();return`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`}
+function p2(n){return String(n).padStart(2,'0')}
+function ld(){try{return JSON.parse(localStorage.getItem('hpd2')||'{}')}catch{return{}}}
+function sd(d){localStorage.setItem('hpd2',JSON.stringify(d))}
+function la(){try{return JSON.parse(localStorage.getItem('hpa2')||'{}')}catch{return{}}}
+function sa(a){localStorage.setItem('hpa2',JSON.stringify(a))}
+
+let alarms=la(),curId=null;
+
+function nowMin(){const n=new Date();return n.getHours()*60+n.getMinutes()}
+function toMin(t){const[h,m]=t.split(':').map(Number);return h*60+m}
+function isNow(i){
+  const cur=nowMin(),s=toMin(S[i].t);
+  const e=i<S.length-1?toMin(S[i+1].t):s+90;
+  return cur>=s&&cur<e;
+}
+
+function buildToday(){
+  const data=ld(),key=todayKey(),td=data[key]||{};
+  let done=0;S.forEach(s=>{if(td[s.id]?.done)done++});
+  document.getElementById('progFill').style.width=(done/S.length*100)+'%';
+  document.getElementById('progTxt').textContent=done+'/'+S.length;
+
+  let html='',lastCat='';
+  S.forEach((s,i)=>{
+    const d=td[s.id]||{},isDone=d.done||false,note=d.note||'',isActive=isNow(i);
+    if(s.cat!==lastCat){html+=`<div class="sec-lbl">${CATS[s.cat]||''}</div>`;lastCat=s.cat}
+    const c=s.color||'coral';
+    html+=`
+<div class="sc${isDone?' done-card':''}${isActive?' now':''}" id="sc-${s.id}">
+  <div class="sc-main">
+    <div class="time-col">
+      <div class="time-tag" style="background:var(--${c}-l);color:var(--${c})">${s.t}</div>
+      <div class="dur-tag">${s.dur}</div>
+    </div>
+    <div class="sc-body">
+      <div class="sc-title">${s.title}${isActive?'<span class="now-badge">进行中</span>':''}</div>
+      <div class="sc-intent">${s.intent}</div>
+      <div class="sc-detail">${s.detail}</div>
+      ${s.tips&&s.tips.length?`<div class="sc-tips">${s.tips.map(t=>`<p>· ${t}</p>`).join('')}</div>`:''}
+    </div>
+    <div class="sc-right">
+      <button class="alarm-btn${alarms[s.id]?' on':''}" onclick="openModal('${s.id}','${s.title.replace(/'/g,'').replace(/·/g,'')}','${s.t}')" aria-label="设置提醒">
+        <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      </button>
+      <button class="chk${isDone?' on':''}" onclick="toggleDone('${s.id}')" aria-label="标记完成">
+        <svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  </div>
+  <button class="expand-btn${note?' open':''}" id="etrig-${s.id}" onclick="expandToggle('${s.id}')">
+    <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" stroke-linecap="round"/></svg>
+    ${note?'查看备注':'添加备注'}
+  </button>
+  <div class="sc-expand${note?' open':''}" id="exp-${s.id}">
+    <div class="sc-expand-inner">
+      <textarea class="note-ta" placeholder="记录今天的完成情况、身体感受……" id="ta-${s.id}" onchange="saveNote('${s.id}',this.value)">${note}</textarea>
+    </div>
+  </div>
+</div>`;
+  });
+  document.getElementById('v0').innerHTML=html;
+}
+
+function expandToggle(id){
+  const exp=document.getElementById('exp-'+id);
+  const btn=document.getElementById('etrig-'+id);
+  const open=exp.classList.contains('open');
+  exp.classList.toggle('open',!open);
+  btn.classList.toggle('open',!open);
+  if(!open)setTimeout(()=>document.getElementById('ta-'+id)?.focus(),310);
+}
+function toggleDone(id){
+  const data=ld(),key=todayKey();
+  if(!data[key])data[key]={};
+  if(!data[key][id])data[key][id]={};
+  data[key][id].done=!data[key][id].done;
+  data[key][id].ts=new Date().toISOString();
+  sd(data);buildToday();
+  showToast(data[key][id].done?'已打卡 ✓':'已取消');
+}
+function saveNote(id,val){
+  const data=ld(),key=todayKey();
+  if(!data[key])data[key]={};
+  if(!data[key][id])data[key][id]={};
+  data[key][id].note=val;sd(data);
+}
+function openModal(id,title,time){
+  curId=id;
+  document.getElementById('mTitle').textContent=title;
+  document.getElementById('mTime').textContent=time+' · 到时间发送提醒';
+  document.getElementById('mTog').className='tog'+(alarms[id]?' on':'');
+  document.getElementById('modal').classList.add('open');
+}
+function toggleAlarm(){
+  if(!curId)return;
+  alarms[curId]=!alarms[curId];
+  document.getElementById('mTog').className='tog'+(alarms[curId]?' on':'');
+  sa(alarms);
+  if(alarms[curId]&&'Notification'in window){
+    Notification.requestPermission().then(p=>{
+      if(p==='granted')schedNotif(curId);
+      else showToast('请在设置中允许通知权限');
+    });
+  }
+}
+function schedNotif(id){
+  const s=S.find(x=>x.id===id);if(!s)return;
+  const[h,m]=s.t.split(':').map(Number);
+  const now=new Date(),tgt=new Date(now);
+  tgt.setHours(h,m,0,0);
+  if(tgt<=now)tgt.setDate(tgt.getDate()+1);
+  setTimeout(()=>{
+    try{new Notification('时间到 — '+s.title,{body:s.intent,tag:id})}catch(e){}
+    if(alarms[id])schedNotif(id);
+  },tgt-now);
+}
+function closeModal(){document.getElementById('modal').classList.remove('open');buildToday();}
+
+function buildHistory(){
+  const data=ld(),keys=Object.keys(data).sort((a,b)=>b.localeCompare(a));
+  let total=0;keys.forEach(k=>{S.forEach(s=>{if(data[k][s.id]?.done)total++})});
+  let streak=0;const today=todayKey();
+  for(let i=0;i<365;i++){
+    const exp=new Date(today);exp.setDate(exp.getDate()-i);
+    const ek=`${exp.getFullYear()}-${p2(exp.getMonth()+1)}-${p2(exp.getDate())}`;
+    if(keys.includes(ek))streak++;else break;
+  }
+  const wds=['日','一','二','三','四','五','六'];
+  let html=`<div class="stats">
+    <div class="stat"><div class="stat-n">${streak}</div><div class="stat-l">连续打卡天数</div></div>
+    <div class="stat"><div class="stat-n">${total}</div><div class="stat-l">累计完成项目</div></div>
+  </div>`;
+  if(!keys.length){
+    html+='<div class="empty"><p>还没有历史记录</p><p>完成今日任务后这里会显示</p></div>';
+  }else{
+    html+=keys.map(k=>{
+      const d=data[k],cnt=S.filter(s=>d[s.id]?.done).length,pct=Math.round(cnt/S.length*100);
+      const dt=new Date(k+'T00:00:00'),lbl=`${dt.getMonth()+1}月${dt.getDate()}日 周${wds[dt.getDay()]}`;
+      const bars=S.map(s=>`<div class="hb" style="height:${d[s.id]?.done?100:18}%;background:var(--${s.color||'coral'}-m)"></div>`).join('');
+      const rows=S.map(s=>{
+        const ok=d[s.id]?.done,note=d[s.id]?.note||'';
+        return`<div class="hist-row">
+          <div class="hdot ${ok?'y':'n'}"><svg viewBox="0 0 24 24" stroke="${ok?'#4E9E78':'#ccc'}" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></div>
+          <div><div>${s.t} ${s.title}</div>${note?`<div class="hnote">${note}</div>`:''}</div>
+        </div>`;
+      }).join('');
+      return`<div class="hist-card">
+        <div class="hist-hdr" onclick="this.nextElementSibling.classList.toggle('open')">
+          <div><div class="hd">${lbl}</div><div class="hs">${cnt} / ${S.length} 完成</div></div>
+          <div style="display:flex;align-items:center"><div class="hist-bars">${bars}</div><div class="hist-pct">${pct}%</div></div>
+        </div>
+        <div class="hist-body">${rows}</div>
+      </div>`;
+    }).join('');
+  }
+  document.getElementById('v1').innerHTML=html;
+}
+
+function buildRules(){
+  const rules=[
+    {icon:'🛡️',bg:'blue-l',name:'照顾自己才能照顾别人',items:['午睡是必须的恢复时间，不是奢侈品，不要压缩它','每天至少有2段完全属于自己的时间（午后+晚间）','体力耗尽时，家务可以推迟，长辈基本安全即可','每周允许有1天弹性调整，不必每天完美执行']},
+    {icon:'🌅',bg:'coral-l',name:'晨间规则',items:['起床不要急，在床边坐1分钟再站起，保护血压','早餐含三样：主食+蛋白质+蔬菜，不可用咖啡代替','为长辈准备软烂易消化的早餐，减少消化负担','早餐是一天精力的基础，哪怕再忙也要坐下来吃']},
+    {icon:'🏃',bg:'green-l',name:'运动规则',items:['体力差的日子：15分钟轻柔拉伸也算完成，不强求','运动时间只属于自己，不接受临时占用（紧急情况除外）','陪妈妈运动以安全为第一，量力而为，不追求时长','每月评估一次运动量，体力变好后再循序渐进加强']},
+    {icon:'🍱',bg:'amber-l',name:'饮食与烹饪规则',items:['长辈饮食原则：软烂、低盐、低油、易消化','自己的饮食不能总让步于长辈——营养要够','允许点外卖，照顾者也有权利不做饭','周末多备菜存冰箱，工作日加热即用，节省精力']},
+    {icon:'😴',bg:'purple-l',name:'休息与睡眠规则',items:['午睡目标60–70分钟，哪怕只是闭眼平躺也要做','22:00后屏幕调低亮度，22:30争取入睡','睡前3分钟腹式呼吸：吸4秒、屏2秒、呼6秒','睡前不想"明天要做什么"，担忧写纸上然后放下']},
+    {icon:'💛',bg:'rose-l',name:'情绪与自我照顾',items:['每天记录1件今天做得还不错的事，哪怕很小','长期照料会有委屈和疲惫，这是正常的，不是你的问题','每周和一位朋友聊聊天，不要孤立自己','感到崩溃时：先放下所有事，找人接手1–2小时，喘口气']}
+  ];
+  document.getElementById('v2').innerHTML=`
+  <div class="install">
+    <svg viewBox="0 0 24 24"><path d="M12 3v13M8 12l4 4 4-4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 17v3a1 1 0 001 1h14a1 1 0 001-1v-3" stroke-linecap="round"/></svg>
+    <p><strong>添加到主屏幕，像 App 一样使用</strong>Safari 打开 → 底部分享按钮 → 「添加到主屏幕」→ 桌面出现图标，数据本地保存，可离线使用。</p>
+  </div>
+  <div class="sec-lbl">生活准则</div>
+  ${rules.map(r=>`<div class="rule-card">
+    <div class="rule-hdr"><div class="rule-icon" style="background:var(--${r.bg})">${r.icon}</div><div class="rule-name">${r.name}</div></div>
+    <ul class="rule-ul">${r.items.map(x=>`<li>${x}</li>`).join('')}</ul>
+  </div>`).join('')}`;
+}
+
+function go(idx,btn){
+  document.querySelectorAll('.view').forEach((v,i)=>v.classList.toggle('on',i===idx));
+  document.querySelectorAll('.nb').forEach((b,i)=>b.classList.toggle('on',i===idx));
+  if(idx===0)buildToday();if(idx===1)buildHistory();if(idx===2)buildRules();
+}
+function showToast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+const D=new Date(),WDS=['日','一','二','三','四','五','六'];
+document.getElementById('hdrDate').textContent=`${D.getFullYear()}年${D.getMonth()+1}月${D.getDate()}日 周${WDS[D.getDay()]}`;
+document.getElementById('hdrChip').textContent=`${D.getMonth()+1}月${D.getDate()}日`;
+buildToday();
+setInterval(buildToday,60000);
+S.forEach(s=>{if(alarms[s.id]&&'Notification'in window&&Notification.permission==='granted')schedNotif(s.id)});
+</script>
+</body>
+</html>
